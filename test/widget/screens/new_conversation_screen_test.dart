@@ -38,6 +38,47 @@ void main() {
       expect(find.text('我說了什麼…'), findsOneWidget);
     });
 
+    testWidgets('uses grouped composer controls and skirt-bleed Sydney art',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 1200));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(home: NewConversationScreen()),
+        ),
+      );
+
+      expect(
+        find.byKey(const Key('manual_input_composer_group')),
+        findsOneWidget,
+      );
+      expect(
+        tester.getSize(find.byKey(const Key('manual_input_add_her'))),
+        const Size.square(44),
+      );
+      expect(
+        tester.getSize(find.byKey(const Key('manual_input_add_me'))),
+        const Size.square(44),
+      );
+
+      expect(
+        tester.getSize(
+          find.byKey(const Key('manual_input_sydney_skirt_bleed')),
+        ),
+        const Size(340, 456),
+      );
+
+      final sydney = tester.widget<Image>(
+        find.byKey(const Key('manual_input_sydney_art')),
+      );
+      expect(
+        (sydney.image as AssetImage).assetName,
+        'assets/images/coach/sydney_manual_input_full.png',
+      );
+      expect(sydney.height, 648);
+    });
+
     testWidgets('collapses analysis settings by default', (tester) async {
       await tester.pumpWidget(
         const ProviderScope(

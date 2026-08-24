@@ -388,21 +388,159 @@ class _NewConversationScreenState extends ConsumerState<NewConversationScreen> {
     );
   }
 
-  Widget _buildAddButton(VoidCallback onPressed) {
-    return GestureDetector(
-      onTap: AppHaptics.onPress(onPressed),
-      child: Container(
-        width: 36,
-        height: 36,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [AppColors.ctaStart, AppColors.ctaEnd],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
+  Widget _buildAddButton({
+    required Key buttonKey,
+    required String semanticsLabel,
+    required VoidCallback onPressed,
+  }) {
+    return SizedBox(
+      key: buttonKey,
+      width: 44,
+      height: 44,
+      child: Semantics(
+        button: true,
+        label: semanticsLabel,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: AppHaptics.onPress(onPressed),
+            customBorder: const CircleBorder(),
+            child: Ink(
+              decoration: BoxDecoration(
+                color: AppColors.ctaStart,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.28),
+                    blurRadius: 12,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: const Icon(
+                Icons.add,
+                size: 24,
+                color: AppColors.onCta,
+              ),
+            ),
           ),
-          shape: BoxShape.circle,
         ),
-        child: const Icon(Icons.add, size: 20, color: Colors.white),
+      ),
+    );
+  }
+
+  Widget _conversationField({
+    required TextEditingController controller,
+    required String hintText,
+    required ValueChanged<String> onSubmitted,
+  }) {
+    return TextField(
+      controller: controller,
+      maxLines: 1,
+      textInputAction: TextInputAction.send,
+      onSubmitted: onSubmitted,
+      cursorColor: AppColors.ctaStart,
+      style: AppTypography.bodyMedium.copyWith(color: Colors.white),
+      decoration: InputDecoration(
+        hintText: hintText,
+        hintStyle: AppTypography.bodyMedium.copyWith(
+          color: AppColors.onBackgroundSecondary.withValues(alpha: 0.62),
+        ),
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(vertical: 16),
+      ),
+    );
+  }
+
+  Widget _conversationInputRow({
+    required String speakerLabel,
+    required bool isMe,
+    required TextEditingController controller,
+    required String hintText,
+    required Key addButtonKey,
+    required String addSemanticsLabel,
+    required VoidCallback onAdd,
+  }) {
+    return SizedBox(
+      height: 72,
+      child: Row(
+        children: [
+          BubbleAvatar(
+            label: speakerLabel,
+            isMe: isMe,
+            size: 40,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: _conversationField(
+              controller: controller,
+              hintText: hintText,
+              onSubmitted: (_) => onAdd(),
+            ),
+          ),
+          const SizedBox(width: 8),
+          _buildAddButton(
+            buttonKey: addButtonKey,
+            semanticsLabel: addSemanticsLabel,
+            onPressed: onAdd,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _conversationComposerGroup() {
+    return Container(
+      key: const Key('manual_input_composer_group'),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            AppColors.brandSurface.withValues(alpha: 0.94),
+            AppColors.brandSurface2.withValues(alpha: 0.82),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.30),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          _conversationInputRow(
+            speakerLabel: '她',
+            isMe: false,
+            controller: _herMessageController,
+            hintText: '她說了什麼…',
+            addButtonKey: const Key('manual_input_add_her'),
+            addSemanticsLabel: '加入她的訊息',
+            onAdd: _addHerMessage,
+          ),
+          Divider(
+            height: 1,
+            thickness: 1,
+            color: Colors.white.withValues(alpha: 0.08),
+          ),
+          _conversationInputRow(
+            speakerLabel: '我',
+            isMe: true,
+            controller: _myMessageController,
+            hintText: '我說了什麼…',
+            addButtonKey: const Key('manual_input_add_me'),
+            addSemanticsLabel: '加入我的訊息',
+            onAdd: _addMyMessage,
+          ),
+        ],
       ),
     );
   }
@@ -593,11 +731,9 @@ class _NewConversationScreenState extends ConsumerState<NewConversationScreen> {
   }
 
   List<Widget> _buildConversationContentInput() {
-    // 10px uniform inner rhythm (density proof) — the old 8/12 mix was part
-    // of the 間距不一致 problem.
     return [
       _settingLabel('對話內容'),
-      const SizedBox(height: 8),
+      const SizedBox(height: 12),
       if (_messages.isNotEmpty) ...[
         Container(
           decoration: BoxDecoration(
@@ -647,44 +783,8 @@ class _NewConversationScreenState extends ConsumerState<NewConversationScreen> {
         ),
         const SizedBox(height: 8),
       ],
-      Row(
-        children: [
-          const BubbleAvatar(
-            label: '她',
-            isMe: false,
-            size: 32,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _brandField(
-              controller: _herMessageController,
-              hintText: '她說了什麼…',
-              onSubmitted: (_) => _addHerMessage(),
-            ),
-          ),
-          _buildAddButton(_addHerMessage),
-        ],
-      ),
-      const SizedBox(height: 8),
-      Row(
-        children: [
-          const BubbleAvatar(
-            label: '我',
-            isMe: true,
-            size: 32,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _brandField(
-              controller: _myMessageController,
-              hintText: '我說了什麼…',
-              onSubmitted: (_) => _addMyMessage(),
-            ),
-          ),
-          _buildAddButton(_addMyMessage),
-        ],
-      ),
-      const SizedBox(height: 8),
+      _conversationComposerGroup(),
+      const SizedBox(height: 12),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Row(
@@ -780,6 +880,32 @@ class _NewConversationScreenState extends ConsumerState<NewConversationScreen> {
     );
   }
 
+  Widget _buildSydneyCompanion() {
+    final cropHeight = _hasIncomingMessage ? 320.0 : 456.0;
+    final artHeight = _hasIncomingMessage ? 520.0 : 648.0;
+
+    return SizedBox(
+      key: const Key('manual_input_sydney_skirt_bleed'),
+      height: cropHeight,
+      child: ClipRect(
+        child: OverflowBox(
+          alignment: Alignment.topCenter,
+          minHeight: artHeight,
+          maxHeight: artHeight,
+          child: Image.asset(
+            'assets/images/coach/sydney_manual_input_full.png',
+            key: const Key('manual_input_sydney_art'),
+            height: artHeight,
+            fit: BoxFit.contain,
+            alignment: Alignment.topCenter,
+            filterQuality: FilterQuality.high,
+            excludeFromSemantics: true,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return BrandPageBackground(
@@ -806,12 +932,9 @@ class _NewConversationScreenState extends ConsumerState<NewConversationScreen> {
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          // Layout-density fold (Bruce/Eric 2026-06-10, proof:
-          // test/visual_proof/density_proof_test.dart): content capped at 340
-          // and centred; settings & composer each sit in a matching frosted
-          // tray (consistent width/rhythm → 一致, real mass → 不空). 16px
-          // section rhythm, 20px before the CTA. Collapsed-state whitespace
-          // below the content is expected — do not stuff it.
+          // Keep the interaction column compact and centred. Sydney is
+          // intentionally clipped mid-skirt so the fabric bleeds into the
+          // bottom edge without shrinking the companion to a full-body view.
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 340),
@@ -843,15 +966,9 @@ class _NewConversationScreenState extends ConsumerState<NewConversationScreen> {
                     _frostTray(_buildAnalysisSettingsSection()),
                     const SizedBox(height: 16),
                   ],
-                  _frostTray(_buildConversationContentInput()),
-                  // 夥伴示意稿（2026-08-14）：頁面下方放 Sydney 陪伴視覺，
-                  // 樣本圖去背後直接沿用。
+                  ..._buildConversationContentInput(),
                   const SizedBox(height: 24),
-                  Image.asset(
-                    'assets/images/coach/sydney_manual_input.png',
-                    height: 300,
-                    fit: BoxFit.contain,
-                  ),
+                  _buildSydneyCompanion(),
                   if (_hasIncomingMessage) ...[
                     const SizedBox(height: 24),
                     BrandPrimaryButton(
